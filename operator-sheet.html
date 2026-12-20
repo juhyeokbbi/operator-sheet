@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>요원 인사 기록 메이커</title>
+<meta name="claude:search" content="캐릭터 요원 인사 기록 시트 메이커. 어두운 배경에 형광 초록 포인트의 FIELD OPERATOR 프로필 시트를 이름, 콜사인, 신상 정보, 소속 및 업무, 사진을 입력해 만들고 PNG로 저장한다. 팬 활동용 캐릭터 설정 카드.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#f3f5f5;--ink:#12303c;--panel:#fff;--line:#c9d3d6;--acc:#1b5a73;--accink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--ink:#dbe8ec;--panel:#18242a;--line:#2f4048;--acc:#7fc1d9;--accink:#0b1418}}
+:root[data-theme="dark"]{--bg:#10181c;--ink:#dbe8ec;--panel:#18242a;--line:#2f4048;--acc:#7fc1d9;--accink:#0b1418}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.5}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){main{grid-template-columns:360px minmax(0,1fr);align-items:start}.stagewrap{position:sticky;top:16px}}
+h1{font-size:20px;margin:0 0 4px}
+.sub{margin:0 0 14px;font-size:14px;opacity:.75}
+form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:10px}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px;margin:0;display:grid;gap:8px}
+legend{font-size:12px;font-weight:700;padding:0 6px;opacity:.8}
+label{display:grid;gap:3px;font-size:13px;font-weight:500}
+input[type=text],textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);width:100%}
+input[type=color]{width:100%;height:36px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:2px}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:12px;opacity:.65;margin:0}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;font-weight:700;padding:11px;border:0;border-radius:6px;background:var(--acc);color:var(--accink);cursor:pointer}
+.stage{width:100%;overflow:hidden}
+#scaler{width:532px;transform-origin:top left}
+.result{display:none;margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.result img{width:100%;height:auto;display:block;border-radius:4px}
+.result p{margin:0 0 8px;font-size:14px}
+
+/* 시트 */
+.sheet{--ac:#00ff66;--mute:#6f7d75;--ln:#1c2b22;width:532px;background:#050a07;color:#fff;padding:20px 28px 22px;font-family:'Noto Sans KR',sans-serif}
+.bar{display:flex;justify-content:space-between;font-size:9px;font-weight:700;letter-spacing:.12em}
+.bar .a{color:var(--ac)}.bar .m{color:var(--mute)}
+.ttl{font-family:'Archivo Black','Noto Sans KR',sans-serif;font-size:46px;line-height:1.1;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;margin:8px 0 0}
+.ttl .g{color:var(--ac)}
+.stt{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--mute);margin:6px 0 22px}
+.cols{display:flex;gap:12px;align-items:flex-start}
+.l{width:230px;flex:none}
+.r{flex:1;min-width:0}
+.ph{background:#000;min-height:410px;position:relative}
+.ph img{display:none;width:100%;height:auto}
+.ph span{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px}
+.sec{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--ac);margin:0 0 10px}
+.nm{font-family:'Archivo Black','Noto Sans KR',sans-serif;font-size:28px;line-height:1.2;letter-spacing:-.01em}
+.nm i{font-style:normal;color:var(--mute);font-size:14px;margin-left:6px}
+#t-name:empty+i{display:none}
+.cs{font-family:'Archivo Black','Noto Sans KR',sans-serif;font-size:14px;letter-spacing:.12em;color:var(--mute);margin:6px 0 14px}
+.ds{color:#9aa8a0;font-size:12.5px;line-height:1.85;white-space:pre-line;word-break:keep-all;margin-bottom:24px}
+.rows{border-top:1px solid var(--ln);margin-bottom:24px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:33px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:11.5px}
+.row b{font-weight:400;color:var(--mute);flex:none}
+.row span{font-weight:700;text-align:right;word-break:keep-all}
+.tag{display:inline-block;border-left:3px solid var(--ac);background:#0c1f14;padding:6px 10px;font-size:9px;font-weight:700;letter-spacing:.1em;margin-bottom:20px}
+.ft{display:flex;justify-content:space-between;border-top:1px solid var(--ln);padding-top:10px;font-size:8.5px;font-weight:700;letter-spacing:.1em;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h1>요원 인사 기록 메이커</h1>
+  <p class="sub">입력하면 오른쪽 시트에 바로 반영돼요.</p>
+  <form onsubmit="return false">
+    <fieldset><legend>사진 · 색</legend>
+      <label>사진<input type="file" id="photo" accept="image/*"></label>
+      <label>포인트 색<input type="color" id="f-ac" value="#00ff66"></label>
+    </fieldset>
+    <fieldset><legend>제목</legend>
+      <div class="two">
+        <label>왼쪽 위<input type="text" id="f-top1" value="01 / 요원 정보" maxlength="24" data-t="t-top1"></label>
+        <label>오른쪽 위<input type="text" id="f-top2" value="" placeholder="예: MERIDIAN // 2049" maxlength="24" data-t="t-top2"></label>
+      </div>
+      <div class="two">
+        <label>큰 제목 (흰색)<input type="text" id="f-t1" value="" placeholder="예: FIELD" maxlength="14" data-t="t-t1"></label>
+        <label>큰 제목 (포인트색)<input type="text" id="f-t2" value="" placeholder="예: OPERATOR." maxlength="14" data-t="t-t2"></label>
+      </div>
+      <label>작은 부제<input type="text" id="f-sub" value="" placeholder="예: 인사 보류 / 극비 계약 요원" maxlength="40" data-t="t-sub"></label>
+    </fieldset>
+    <fieldset><legend>기본 소개</legend>
+      <label>소제목<input type="text" id="f-s1" value="기본 소개 / 001" maxlength="24" data-t="t-s1"></label>
+      <div class="two">
+        <label>이름<input type="text" id="f-name" value="" placeholder="예: DESMOND" maxlength="14" data-t="t-name"></label>
+        <label>콜사인<input type="text" id="f-call" value="" placeholder="예: OCELOT" maxlength="16" data-t="t-call"></label>
+      </div>
+      <label>소개글<textarea id="f-desc" maxlength="200" data-t="t-desc"></textarea></label>
+    </fieldset>
+    <fieldset><legend>신상 정보</legend>
+      <label>소제목<input type="text" id="f-s2" value="신상 정보 / 002" maxlength="24" data-t="t-s2"></label>
+      <label>항목 (한 줄에 하나, 항목: 내용)<textarea id="f-r2" data-rows="t-r2">이름:
+국적:
+성별:
+나이:
+생일:
+혈액형:
+신장:
+종족:</textarea></label>
+    </fieldset>
+    <fieldset><legend>소속 및 업무</legend>
+      <label>소제목<input type="text" id="f-s3" value="소속 및 업무 / 003" maxlength="24" data-t="t-s3"></label>
+      <label>항목 (한 줄에 하나, 항목: 내용)<textarea id="f-r3" data-rows="t-r3">소속:
+콜사인:
+직책:
+전문:
+출신:</textarea></label>
+      <label>태그<input type="text" id="f-tag" value="" placeholder="예: 활동 중 / 개조인간" maxlength="24" data-t="t-tag"></label>
+    </fieldset>
+    <fieldset><legend>아래쪽 글씨</legend>
+      <div class="two">
+        <label>왼쪽<input type="text" id="f-fl" value="" placeholder="예: 데스먼드 / 인사 기록" maxlength="24" data-t="t-fl"></label>
+        <label>오른쪽<input type="text" id="f-fr" value="" placeholder="예: 3번 째 / 기록 자격 요원" maxlength="24" data-t="t-fr"></label>
+      </div>
+    </fieldset>
+    <button type="button" id="save">이미지로 저장</button>
+  </form>
+</section>
+
+<section class="stagewrap">
+  <div class="stage" id="stage"><div id="scaler">
+    <div class="sheet" id="sheet">
+      <div class="bar"><span class="a" id="t-top1"></span><span class="m" id="t-top2"></span></div>
+      <h2 class="ttl" id="ttl" style="font-weight:400"><span id="t-t1">FIELD</span> <span class="g" id="t-t2">OPERATOR.</span></h2>
+      <div class="stt" id="t-sub"></div>
+      <div class="cols">
+        <div class="l">
+          <div class="sec" id="t-s1"></div>
+          <div class="nm"><span id="t-name"></span><i>/</i></div>
+          <div class="cs" id="t-call"></div>
+          <div class="ds" id="t-desc"></div>
+          <div class="sec" id="t-s2"></div>
+          <div class="rows" id="t-r2"></div>
+          <div class="sec" id="t-s3"></div>
+          <div class="rows" id="t-r3"></div>
+          <div class="tag" id="t-tag"></div>
+        </div>
+        <div class="r"><div class="ph"><span id="ph">사진을 올려주세요</span><img id="pimg" alt=""></div></div>
+      </div>
+      <div class="ft"><span id="t-fl"></span><span id="t-fr"></span></div>
+    </div>
+  </div></div>
+  <div class="result" id="result">
+    <p>이미지를 길게 누르거나 우클릭해서 저장하세요.</p>
+    <img id="out" alt="완성된 인사 기록 시트">
+  </div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const sheet=$('sheet'),scaler=$('scaler'),stage=$('stage');
+
+function fitTitle(){
+  const t=$('ttl');let fs=46;t.style.fontSize=fs+'px';
+  while(t.scrollWidth>t.clientWidth&&fs>16){fs--;t.style.fontSize=fs+'px'}
+}
+function rows(id,text){
+  const box=$(id);box.textContent='';
+  text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=>{
+    const m=line.match(/^([^:：]+)[:：]\s*(.*)$/);
+    const r=document.createElement('div');r.className='row';
+    const b=document.createElement('b'),v=document.createElement('span');
+    if(m){b.textContent=m[1].trim();v.textContent=m[2]}else{b.textContent='';v.textContent=line}
+    r.append(b,v);box.append(r);
+  });
+}
+document.querySelectorAll('[data-t]').forEach(inp=>{
+  const sync=()=>{$(inp.dataset.t).textContent=inp.value};
+  inp.addEventListener('input',()=>{sync();fitTitle();fit()});sync();
+});
+document.querySelectorAll('[data-rows]').forEach(inp=>{
+  const sync=()=>rows(inp.dataset.rows,inp.value);
+  inp.addEventListener('input',()=>{sync();fit()});sync();
+});
+$('f-ac').addEventListener('input',e=>sheet.style.setProperty('--ac',e.target.value));
+
+$('photo').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=$('pimg');
+    im.onload=()=>{$('ph').style.display='none';fit()};
+    im.src=r.result;im.style.display='block';
+  };
+  r.readAsDataURL(f);
+});
+
+function fit(){
+  const s=Math.min(1,stage.clientWidth/532);
+  scaler.style.transform=`scale(${s})`;
+  stage.style.height=(sheet.offsetHeight*s)+'px';
+}
+new ResizeObserver(fit).observe(stage);
+window.addEventListener('load',()=>{fitTitle();fit()});
+if(document.fonts)document.fonts.ready.then(()=>{fitTitle();fit()});
+
+$('save').addEventListener('click',async()=>{
+  const b=$('save');b.disabled=true;b.textContent='만드는 중...';
+  try{
+    if(document.fonts)await document.fonts.ready;
+    const c=await html2canvas(sheet,{scale:2,backgroundColor:'#050a07',useCORS:true,
+      onclone:d=>{d.getElementById('scaler').style.transform='none'}});
+    $('out').src=c.toDataURL('image/png');
+    $('result').style.display='block';
+    $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){
+    $('result').style.display='block';
+    $('result').querySelector('p').textContent='이미지를 만들지 못했어요. 사진 파일을 다시 올려 보세요.';
+  }
+  b.disabled=false;b.textContent='이미지로 저장';
+});
+</script>
+</body>
+</html>
