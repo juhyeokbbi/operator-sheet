@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>네임카드 생성기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Black+Han+Sans&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#17181a;color:#eee;font:14px system-ui,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}
+#view{flex:3 1 520px;position:sticky;top:0}
+canvas{width:100%;display:block;cursor:grab;touch-action:none}
+form{flex:1 1 280px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;color:#aaa}
+.wide{grid-column:1/-1}
+input,select,button{font:inherit;padding:8px;background:#222427;color:#eee;border:1px solid #44474c;width:100%;box-sizing:border-box;min-width:0}
+input[type=color]{height:38px;padding:2px}
+button{background:#7adfff;color:#000;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<nav aria-label="생성기 선택" style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #53616a;background:#171e24;font:600 14px system-ui,sans-serif"><a href="operator-sheet.html" style="padding:9px 16px;border-radius:6px;text-decoration:none;border:1px solid #7fc1d9;color:#dbe8ec">인사 기록 메이커</a><a href="namecard-maker.html" aria-current="page" style="padding:9px 16px;border-radius:6px;text-decoration:none;border:1px solid #7fc1d9;color:#10181c;background:#7fc1d9">네임카드 메이커</a></nav>
+<main>
+<div id="view"><canvas id="c" width="1600" height="900"></canvas><p>사진은 드래그해서 위치를 옮길 수 있어요.</p></div>
+<form id="f" onsubmit="return false">
+<label class="wide">사진<input type="file" id="photo" accept="image/*"></label>
+<label class="wide">사진 확대<input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></label>
+<div class="wide"><button type="button" id="save">PNG로 저장</button></div>
+</form>
+</main>
+<script>
+const fields=[
+['org','소속','MERIDIAN SOLUTIONS — PRIVATE MILITARY CONTRACTOR',1],
+['file','우측 상단','OPERATOR FILE'],['tag','사진 태그','OPERATOR PHOTO'],
+['call','콜사인','AYE-AYE',1],['name','이름','유유안'],['en','영문 이름','YU YUAN'],
+['pos','포지션','후방보조·의료'],['svc','복무 기간','0 YRS'],
+['age','나이','28'],['height','키','177'],['origin','출신','대한민국'],['birth','생일','09.18'],
+['aka','별칭','유유안'],['team','팀 이름','MENAGERIE']];
+const $=id=>document.getElementById(id), f=$('f'), c=$('c'), g=c.getContext('2d');
+const end=f.lastElementChild;
+function add(label,el,wide){const l=document.createElement('label');l.textContent=label;if(wide)l.className='wide';l.append(el);f.insertBefore(l,end);return el}
+let saved={};try{saved=JSON.parse(localStorage.getItem('card2'))||{}}catch(e){}
+for(const [id,label,def,w] of fields){const i=document.createElement('input');i.id=id;i.value=saved[id]??def;add(label,i,w)}
+const types=[['NON-HUMAN','인외'],['SEMI-HUMAN','반인간'],['MODIFIED','개조인간'],['HUMAN','인간']];
+const sel=document.createElement('select');sel.id='type';types.forEach((t,i)=>sel.add(new Option(t[1],i)));sel.value=saved.type??2;add('종족',sel);
+const col=document.createElement('input');col.type='color';col.id='accent';col.value=saved.accent??'#7adfff';add('포인트 색',col);
+const bar=document.createElement('input');bar.type='range';bar.id='bar';bar.max=100;bar.value=saved.bar??43;add('하단 게이지 위치',bar,1);
+let img=null,ox=0,oy=0;
+const SANS="'Archivo Black','Black Han Sans',sans-serif", MONO="'Courier Prime',monospace";
+function text(s,x,y,size,color,{font=SANS,max=9999,align='left',bold=''}={}){
+  do{g.font=`${bold} ${size}px ${font}`}while(g.measureText(s).width>max&&--size>8);
+  g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y);return g.measureText(s).width;
+}
+const box=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+function draw(){
+  const v=id=>$(id).value, A=v('accent'), W='#f2f2f2', D='#777', L='#333', m={font:MONO};
+  box(0,0,1600,900,'#0b0b0b');
+  g.save();g.beginPath();g.rect(48,48,600,804);g.clip();
+  box(48,48,600,804,'#3a72ee');
+  if(img){
+    const s=Math.max(600/img.width,804/img.height)*v('zoom'), w=img.width*s, h=img.height*s;
+    const mx=(w-600)/2,my=(h-804)/2;
+    ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));
+    g.drawImage(img,348-w/2+ox,450-h/2+oy,w,h);
+  }else text('사진을 올려주세요',348,460,32,W,{align:'center'});
+  g.restore();
+  g.strokeStyle=A;g.lineWidth=5;
+  for(const [x,y,dx,dy] of [[66,66,1,1],[630,66,-1,1],[66,834,1,-1],[630,834,-1,-1]]){
+    g.beginPath();g.moveTo(x+44*dx,y);g.lineTo(x,y);g.lineTo(x,y+44*dy);g.stroke();
+  }
+  g.font=`16px ${MONO}`;box(80,778,g.measureText(v('tag')).width+28,36,'#111d');
+  text(v('tag'),94,802,16,W,m);
+  const fw=text(v('file'),1552,74,16,W,{...m,align:'right',max:250});
+  box(1532-fw,61,12,12,A);
+  text(v('org'),696,74,16,D,{...m,max:600});
+  box(696,96,856,2,L);
+  text('CALLSIGN',696,146,18,A,{...m,bold:'bold'});
+  g.font=`24px ${SANS}`;
+  const sw=Math.min(g.measureText(v('svc')).width,140)+24;
+  box(1552-sw,117,sw,40,A);
+  text(v('svc'),1552-sw/2,146,24,'#0b0b0b',{align:'center',max:140});
+  let x=1540-sw;
+  x-=text('SERVICE',x,144,16,D,{...m,align:'right'})+22;
+  x-=text(v('pos'),x,145,24,W,{align:'right',max:200})+12;
+  text('POSITION',x,144,16,D,{...m,align:'right'});
+  text(v('call'),700,346,220,W,{max:852});
+  const nw=text(v('name'),696,420,52,W,{max:600});
+  text(v('en'),720+nw,420,22,D,{...m,max:830-nw});
+  box(696,452,856,2,L);
+  [['AGE','age'],['HEIGHT','height'],['ORIGIN','origin'],['BIRTHDAY','birth']].forEach(([label,id],i)=>{
+    const x=[696,932,1146,1360][i];
+    if(i)box(x-22,468,2,90,L);
+    text(label,x,490,16,D,m);
+    text(v(id),x,548,id=='origin'?21:46,W,{max:[190,170,180,190][i]});
+  });
+  box(696,576,856,2,L);
+  types.forEach(([en,ko],i)=>{
+    const x=696+i*216.6,on=i==v('type');
+    if(on)box(x,600,206,70,A);
+    else{g.strokeStyle=L;g.lineWidth=2;g.strokeRect(x+1,601,204,68)}
+    text(en,x+16,630,19,on?'#0b0b0b':D);
+    text(ko,x+16,655,17,on?'#0b0b0b':D);
+  });
+  text('ALSO KNOWN AS',696,716,16,A,m);
+  text(v('aka'),696,772,48,W,{max:856});
+  const tw=text(v('team'),696,852,40,W,{max:500});
+  const start=726+tw, len=1552-start;
+  for(let x=start;x<1550;x+=15)box(x,819,4,33,'#666');
+  box(start,818,len,2,'#888');box(start,851,len,2,'#888');
+  const p=start+(len-50)*v('bar')/100;
+  box(p,820,50,31,'#0b0b0b');
+  g.strokeStyle=A;g.lineWidth=5;
+  for(let i=0;i<3;i++){g.beginPath();g.moveTo(p+4+i*13,850);g.lineTo(p+24+i*13,820);g.stroke()}
+}
+function update(){
+  const o={};[...fields.map(a=>a[0]),'type','accent','bar'].forEach(id=>o[id]=$(id).value);
+  try{localStorage.setItem('card2',JSON.stringify(o))}catch(e){}
+  const s=Object.values(o).join('')+'사진을 올려주세요인외반간개조';
+  draw();
+  Promise.all(['20px "Archivo Black"','20px "Black Han Sans"','20px "Courier Prime"','bold 20px "Courier Prime"']
+    .map(x=>document.fonts.load(x,s))).then(draw,draw);
+}
+f.addEventListener('input',update);
+$('photo').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  const im=new Image();
+  im.onload=()=>{img=im;ox=oy=0;$('zoom').value=1;draw();URL.revokeObjectURL(im.src)};
+  im.src=URL.createObjectURL(file);
+};
+let last=null;
+c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)};
+c.onpointerup=c.onpointercancel=()=>last=null;
+c.onpointermove=e=>{
+  if(!last||!img)return;
+  const k=1600/c.clientWidth;ox+=(e.clientX-last.clientX)*k;oy+=(e.clientY-last.clientY)*k;last=e;draw();
+};
+$('save').onclick=()=>c.toBlob(b=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download=($('call').value||'card')+'.png';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+update();
+</script>
+</body>
+</html>
